@@ -1,0 +1,104 @@
+body {
+    background: linear-gradient(135deg, #e0eafc 0%, #cfdef3 100%);
+    min-height: 100vh;
+    margin: 0;
+    font-family: 'Segoe UI', Arial, sans-serif;
+}
+h1 {
+    background: #2d3e50;
+    color: #fff;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+form {
+    background: #fff;
+    padding: 20px;
+    margin: 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+button {
+    background: #2d3e50;
+    color: #fff;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 4px;
+    cursor: pointer;
+}
+#results {
+    background: #fff;
+    margin: 20px;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+ul {
+    list-style: disc inside;
+}
+.glass {
+    background: rgba(255,255,255,0.25);
+    box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-radius: 16px;
+    border: 1px solid rgba(255,255,255,0.18);
+    padding: 32px;
+    margin: 32px auto;
+    max-width: 900px;
+}
+h1, h2, h3 {
+    color: #2d3e50;
+    text-shadow: 0 2px 8px rgba(31,38,135,0.08);
+}
+.bar-chart {
+    width: 100%;
+    height: 220px;
+    margin-bottom: 32px;
+}
+.issue, .remediation, .diff, .agent-suggestion {
+    margin-bottom: 18px;
+    padding: 18px;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.45);
+    box-shadow: 0 2px 8px rgba(31,38,135,0.08);
+    transition: box-shadow 0.3s;
+}
+.issue:hover, .remediation:hover, .diff:hover, .agent-suggestion:hover {
+    box-shadow: 0 4px 16px rgba(31,38,135,0.18);
+}
+#agent-ui {
+    background: rgba(255,255,255,0.35);
+    border-radius: 16px;
+    box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.17);
+    margin-top: 32px;
+    padding: 32px;
+    max-width: 900px;
+    margin-left: auto;
+    margin-right: auto;
+}
+#userPrompt {
+    font-size: 1.1em;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid #b0c4de;
+    width: 60%;
+    margin-bottom: 16px;
+}
+#agentBtn {
+    background: linear-gradient(90deg,#2d3e50 0%,#6a89cc 100%);
+    color: #fff;
+    border: none;
+    padding: 12px 32px;
+    border-radius: 8px;
+    font-size: 1.1em;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(31,38,135,0.08);
+    transition: background 0.3s;
+}
+#agentBtn:hover {
+    background: linear-gradient(90deg,#6a89cc 0%,#2d3e50 100%);
+}
+.bar-label {
+    font-size: 1em;
+    fill: #2d3e50;
+}

@@ -1,0 +1,7 @@
+resources:
+  - name: my-public-bucket
+    type: aws_s3_bucket
+    acl: public-read
+  - name: examplestoracc
+    type: azurerm_storage_account
+    enable_https_traffic_only: false

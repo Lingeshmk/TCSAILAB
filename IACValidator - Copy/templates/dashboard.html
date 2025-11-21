@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>IAC Validator Dashboard</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #e0eafc 0%, #cfdef3 100%);
+            min-height: 100vh;
+            margin: 0;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+        .glass {
+            background: rgba(255,255,255,0.25);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border-radius: 16px;
+            border: 1px solid rgba(255,255,255,0.18);
+            padding: 32px;
+            margin: 32px auto;
+            max-width: 900px;
+        }
+        h1, h2, h3 {
+            color: #2d3e50;
+            text-shadow: 0 2px 8px rgba(31,38,135,0.08);
+        }
+        /* Bar chart container for better alignment */
+        .bar-chart {
+            width: 100%;
+            max-width: 900px;
+            min-width: 320px;
+            height: 240px;
+            margin-bottom: 32px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            background: rgba(255,255,255,0.35);
+            border-radius: 16px;
+            box-shadow: 0 2px 8px rgba(31,38,135,0.08);
+            padding: 24px 0 0 0;
+        }
+        /* Bar chart SVG and labels */
+        #barChart svg {
+            display: block;
+            margin: 0 auto;
+        }
+        .bar-label {
+            font-size: 1em;
+            fill: #2d3e50;
+            font-weight: 600;
+        }
+        /* Issue, remediation, diff, agent-suggestion cards */
+        .issue, .remediation, .diff, .agent-suggestion {
+            margin-bottom: 18px;
+            padding: 18px;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.45);
+            box-shadow: 0 2px 8px rgba(31,38,135,0.08);
+            transition: box-shadow 0.3s;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            white-space: pre-wrap;
+            max-width: 100%;
+        }
+        .diff pre {
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            white-space: pre-wrap;
+        }
+        /* Responsive SVG bar chart */
+        @media (max-width: 700px) {
+            .bar-chart svg {
+                width: 100% !important;
+                height: 180px !important;
+            }
+        }
+        #barChart svg {
+            display: block;
+            margin: 0 auto;
+        }
+        #dashboard-results {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        #issues, #remediation {
+            width: 100%;
+            max-width: 900px;
+        }
+        /* Responsive adjustments */
+        @media (max-width: 600px) {
+            .glass, #agent-ui {
+                padding: 12px;
+                margin: 8px auto;
+            }
+            .bar-chart {
+                min-width: 0;
+                max-width: 100%;
+                padding: 4px;
+            }
+            #issues, #remediation {
+                padding: 4px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="glass">
+        <h1 style="font-size:2.5em; font-weight:700; letter-spacing:2px; text-align:center; margin-bottom:16px; background: linear-gradient(90deg,#2d3e50 0%,#6a89cc 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">AI-Powered IaC Validator</h1>
+        <form id="uploadForm" enctype="multipart/form-data" method="post" action="/upload" style="margin-bottom:32px;">
+            <label for="file" style="font-size:1.2em;">Upload IaC Zip File:</label>
+            <input type="file" id="file" name="file" accept=".zip" required style="font-size:1.1em; margin:0 12px;">
+            <button type="submit" style="font-size:1.1em;">Upload</button>
+        </form>
+        <button id="downloadReportBtn" style="font-size:1.1em; margin-bottom:16px; display:none;">Download Report</button>
+        <div id="loading" style="display:none; text-align:center; margin:20px;">
+            <span>Processing... Please wait.</span>
+            <br>
+            <svg width="40" height="40" viewBox="0 0 40 40">
+                <circle cx="20" cy="20" r="18" stroke="#2d3e50" stroke-width="4" fill="none" stroke-dasharray="90" stroke-dashoffset="60">
+                    <animateTransform attributeName="transform" type="rotate" from="0 20 20" to="360 20 20" dur="1s" repeatCount="indefinite"/>
+                </circle>
+            </svg>
+        </div>
+        <div id="dashboard-results" style="display:none;">
+            <h2 style="margin-top:0;">Summary Report</h2>
+            <div id="summary"></div>
+            <h3 style="margin-bottom:8px;">Issues by Severity</h3>
+            <div id="barChart" class="bar-chart" style="background:rgba(255,255,255,0.35); border-radius:16px; box-shadow:0 2px 8px rgba(31,38,135,0.08); padding:16px; margin-bottom:32px; display:flex; justify-content:center; align-items:center;"></div>
+            <h3>Issues</h3>
+            <div id="issues"></div>
+            <h3>Remediation & Code Diff</h3>
+            <div id="remediation"></div>
+        </div>
+    </div>
+    <div id="agent-ui" style="display:none;">
+        <h3 style="color:#2d3e50;">AI Agent Remediation</h3>
+        <label for="userPrompt" style="font-size:1.1em;">Describe how you want to fix the issues:</label>
+        <input type="text" id="userPrompt" placeholder="e.g. Fix all security issues">
+        <button id="agentBtn">Suggest Remediation</button>
+        <div id="agentResults"></div>
+    </div>
+    <script>
+        let lastUploadData = null;
+        document.getElementById('uploadForm').onsubmit = async function(e) {
+            e.preventDefault();
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('dashboard-results').style.display = 'none';
+            document.getElementById('agent-ui').style.display = 'none';
+            const formData = new FormData(this);
+            try {
+                const res = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json();
+                lastUploadData = data;
+                // Summarise issues
+                let summary = `<b>Total Issues:</b> ${data.issues.length}`;
+                document.getElementById('summary').innerHTML = summary;
+                // Severity summary for bar chart
+                let severityCounts = {};
+                data.issues.forEach(i => {
+                    severityCounts[i.severity] = (severityCounts[i.severity] || 0) + 1;
+                });
+                drawBarChart(severityCounts);
+                // Issues
+                let issuesHtml = '';
+                data.issues.forEach(i => {
+                    issuesHtml += `<div class='issue'><b>${i.file}</b>: ${i.description} <span style='color:#d9534f;'>(${i.severity})</span></div>`;
+                });
+                document.getElementById('issues').innerHTML = issuesHtml;
+                // Remediation & Code Diff
+                let remediationHtml = '';
+                data.remediation.forEach(r => {
+                    remediationHtml += `<div class='remediation'><b>${r.file}</b><br><pre style='background:#f4f4f4; padding:10px; border-radius:6px;'>${r.suggestion}</pre></div>`;
+                });
+                data.diffs.forEach(d => {
+                    remediationHtml += `<div class='diff'><b>${d.file} Diff</b><br><pre style='background:#eafbe7; padding:10px; border-radius:6px; word-wrap:break-word; overflow-wrap:break-word; white-space:pre-wrap;'>${d.diff}</pre></div>`;
+                });
+                document.getElementById('remediation').innerHTML = remediationHtml;
+                document.getElementById('dashboard-results').style.display = 'block';
+                document.getElementById('agent-ui').style.display = 'block';
+                document.getElementById('downloadReportBtn').style.display = 'inline-block';
+            } catch (err) {
+                document.getElementById('dashboard-results').innerHTML = '<span style="color:red;">Error processing file. Please try again.</span>';
+            }
+            document.getElementById('loading').style.display = 'none';
+        };
+        document.getElementById('agentBtn').onclick = async function() {
+            const prompt = document.getElementById('userPrompt').value;
+            if (!lastUploadData) return;
+            document.getElementById('agentResults').innerHTML = '<span>AI Agent is analyzing...</span>';
+            const res = await fetch('/agent-remediate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    runId: lastUploadData.runId,
+                    issues: lastUploadData.issues,
+                    iac_files: lastUploadData.iac_files || [],
+                    user_prompt: prompt
+                })
+            });
+            const data = await res.json();
+            let html = `<h4>AI Agent Suggestions</h4>`;
+            data.suggestions.forEach(s => {
+                html += `<div class='agent-suggestion'><pre style='background:#f4f4f4; padding:10px; border-radius:6px;'>${s.suggestion}</pre></div>`;
+            });
+            document.getElementById('agentResults').innerHTML = html;
+        };
+        document.getElementById('downloadReportBtn').onclick = function() {
+            if (!lastUploadData) return;
+            fetch('/download-report', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    runId: lastUploadData.runId,
+                    issues: lastUploadData.issues,
+                    remediation: lastUploadData.remediation,
+                    diffs: lastUploadData.diffs,
+                    iac_files: lastUploadData.iac_files || []
+                })
+            })
+            .then(res => res.blob())
+            .then(blob => {
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'iac_report.md';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+            });
+        };
+        // Draw bar chart for severity
+        function drawBarChart(severityCounts) {
+            const barChart = document.getElementById('barChart');
+            barChart.innerHTML = '';
+            const keys = Object.keys(severityCounts);
+            if (keys.length === 0) return;
+            const maxVal = Math.max(...Object.values(severityCounts));
+            const colors = { high: '#e74c3c', medium: '#f1c40f', low: '#2ecc71' };
+            let svg = `<svg width='100%' height='200'>`;
+            const barWidth = Math.max(60, 180 / keys.length);
+            keys.forEach((sev, idx) => {
+                const val = severityCounts[sev];
+                const barHeight = (val / maxVal) * 140 + 30;
+                const x = 60 + idx * (barWidth + 40);
+                const y = 180 - barHeight;
+                svg += `<g>`;
+                svg += `<rect x='${x}' y='${y}' width='${barWidth}' height='${barHeight}' rx='18' fill='${colors[sev.toLowerCase()] || '#6a89cc'}' style='transition:height 0.5s;filter:drop-shadow(0 2px 8px rgba(31,38,135,0.18));'/>`;
+                svg += `<text x='${x+barWidth/2}' y='${y-10}' text-anchor='middle' class='bar-label'>${val}</text>`;
+                svg += `<text x='${x+barWidth/2}' y='195' text-anchor='middle' class='bar-label' style='font-size:1.1em;'>${sev.charAt(0).toUpperCase()+sev.slice(1)}</text>`;
+                svg += `</g>`;
+            });
+            svg += `</svg>`;
+            barChart.innerHTML = svg;
+        }
+    </script>
+</body>
+</html>

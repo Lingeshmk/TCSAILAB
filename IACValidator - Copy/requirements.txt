@@ -1,0 +1,7 @@
+Flask
+langchain==0.3.25
+chromadb
+sentence-transformers
+dotenv
+Werkzeug
+Jinja2
